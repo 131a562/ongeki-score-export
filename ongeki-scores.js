@@ -57,6 +57,7 @@ return floor3(base + rankBonus + lampBonus + (s.full_bell ? 0.05 : 0));
 }
 const psRating = (c, star) => (Math.min(star, 5) * c * c) / 1000;
 const tsUnits = (r) => Math.round(r * 1000) * 100;
+const newPart = (vals) => Math.floor(vals.reduce((a, v) => a + Math.floor(v / 500), 0) / 10);
 const psUnits = (c, star) => Math.min(star, 5) * Math.round(c * 10) ** 2;
 function parseDifficulty(doc, diff) {
 const container = doc.querySelector(".container3") || doc.body;
@@ -299,13 +300,13 @@ new10: units.new10 / 1e5,
 best50: units.best50 / 1e5,
 ps50: units.ps50 / 1e5,
 part: {
-new10: Math.floor(units.new10 / 5000) / 1000,
+new10: newPart(new10.map((s) => tsUnits(s.rating))) / 1000,
 best50: Math.floor(units.best50 / 5000) / 1000,
 ps50: Math.floor(units.ps50 / 5000) / 1000,
 },
 exact: (units.new10 + units.best50 + units.ps50) / 50 / 1e5,
 };
-ratingInfo.total = (Math.floor(units.new10 / 5000) + Math.floor(units.best50 / 5000) + Math.floor(units.ps50 / 5000)) / 1000;
+ratingInfo.total = (newPart(new10.map((s) => tsUnits(s.rating))) + Math.floor(units.best50 / 5000) + Math.floor(units.ps50 / 5000)) / 1000;
 const levelKey = (lv) => parseFloat(lv) + (lv.endsWith("+") ? 0.5 : 0);
 const levels = [...new Set(all.map((s) => s.level).filter(Boolean))]
 .sort((a, b) => levelKey(b) - levelKey(a));
@@ -386,7 +387,7 @@ const b50Image = () => {
 const rating = (official ? official.rating : ratingInfo.total).toFixed(3);
 const subtitle = official
 ? `游戏内 Rating（オンゲキ-NET）${official.max ? ` · MAX ${official.max.toFixed(3)}` : ""} · 本工具计算 ${ratingInfo.total.toFixed(3)}${ratingInfo.total === official.rating ? "（一致）" : `（差 ${(ratingInfo.total - official.rating > 0 ? "+" : "") + (ratingInfo.total - official.rating).toFixed(3)}）`}`
-: `新曲枠 ${ratingInfo.part.new10.toFixed(3)} + ベスト枠 ${ratingInfo.part.best50.toFixed(3)} + P-SCORE枠 ${ratingInfo.part.ps50.toFixed(3)}（各枠合计 ÷ 50 后截断）`;
+: `新曲枠 ${ratingInfo.part.new10.toFixed(3)} + ベスト枠 ${ratingInfo.part.best50.toFixed(3)} + P-SCORE枠 ${ratingInfo.part.ps50.toFixed(3)}（ベスト枠 / P-SCORE枠 = 合计 ÷50 截断；新曲枠 = 每首 ÷5 截断后合计 ÷10 截断）`;
 return drawImage(
 `Rating ${rating}`,
 subtitle,
@@ -688,7 +689,7 @@ best: new Map(s.best.map((e) => [e[0], tsUnitsOfRow(e)])),
 ps: s.ps ? new Map(s.ps.map((e) => [e[0], e[3]])) : null,
 });
 const part = (m) => Math.floor([...m.values()].reduce((a, v) => a + v, 0) / 5000); // 0.001 单位
-const parts = (st) => [part(st.news), part(st.best), st.ps ? part(st.ps) : 0];
+const parts = (st) => [newPart([...st.news.values()]), part(st.best), st.ps ? part(st.ps) : 0];
 const units = (st) => [st.news, st.best, st.ps].reduce((a, m) => a + (m ? [...m.values()].reduce((x, v) => x + v, 0) : 0), 0);
 const put = (m, k, v, cap, keep) => {
 const was = m.has(k);
